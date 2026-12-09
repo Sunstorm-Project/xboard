@@ -36,6 +36,12 @@ build_xboard() {
     sed -i 's/XA_UTF8_STRING(xDisplay)/XInternAtom(xDisplay, "UTF8_STRING", False)/g' \
         "${source_directory}/xaw/xboard.c" || return 1
 
+    # The SVR4 package declares GNU Chess as its engine dependency.
+    sed -i -e 's/^-firstChessProgram fairymax$/-firstChessProgram gnuchessx/' \
+        -e 's/^-firstChessProgramNames {fairymax$/-firstChessProgramNames {gnuchessx/' \
+        -e 's/"GNU Chess" -fcp gnuchess$/"GNU Chess" -fcp gnuchessx/' \
+        "${source_directory}/xboard.conf" || return 1
+
     std_cross_build xboard "${source_directory}" "$staging_destination" \
         --with-Xaw \
         --without-gtk \
