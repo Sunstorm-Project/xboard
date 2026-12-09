@@ -25,11 +25,22 @@ build_xboard() {
     sed -i 's|ac_fn_c_check_header_mongrel "$LINENO" "X11/Xaw/Dialog.h" "ac_cv_header_X11_Xaw_Dialog_h" "$ac_includes_default"|ac_fn_c_check_header_compile "$LINENO" "X11/Xaw/Dialog.h" "ac_cv_header_X11_Xaw_Dialog_h" "$ac_includes_default\n#include <X11/Intrinsic.h>"|' \
         "${source_directory}/configure"
 
+    # texi2man opens included files relative to its working directory.
+    # Keep the output in the build tree and run the helper from the source.
+    sed -i 's|$(srcdir)/texi2man $(srcdir)/xboard.texi|(cd "$(srcdir)" \&\& ./texi2man xboard.texi)|' \
+        "${source_directory}/Makefile.in" || return 1
+
+    # XBoard 4.9.1 uses shared tentative definitions from its headers.
+    # Retain the common-symbol semantics it was built with.
+    # Solaris Xaw predates the XA_UTF8_STRING convenience macro.
+    sed -i 's/XA_UTF8_STRING(xDisplay)/XInternAtom(xDisplay, "UTF8_STRING", False)/g' \
+        "${source_directory}/xaw/xboard.c" || return 1
+
     std_cross_build xboard "${source_directory}" "$staging_destination" \
         --with-Xaw \
         --without-gtk \
         --without-Xaw3d \
-        CFLAGS="${COMMON_CFLAGS} ${COMMON_CPPFLAGS} ${COMMON_X11_CFLAGS}" \
+        CFLAGS="${COMMON_CFLAGS} ${COMMON_CPPFLAGS} ${COMMON_X11_CFLAGS} -fcommon" \
         LDFLAGS="${COMMON_LDFLAGS} ${COMMON_X11_LDFLAGS}"
 
     pkg_staging "${PKG_CODE}" "${VERSION}" "${staging_destination}" "${PACKAGES_DIR}/xboard"
